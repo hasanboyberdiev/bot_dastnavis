@@ -21,6 +21,7 @@ from .keyboards import (
     main_reply_keyboard,
     make_inline_btn,
     sub_gate_keyboard,
+    webapp_inline_keyboard,
 )
 
 router = Router()
@@ -194,12 +195,13 @@ async def _show_setup_card(message: Message, state: FSMContext, user: BotUser) -
 async def cmd_start(message: Message, bot: Bot, state: FSMContext) -> None:
     await state.clear()
     await _upsert_user(message.from_user.id, message.from_user.full_name, message.from_user.username)
+    if not await _ensure_sub(bot, message):
+        return
     await message.answer(
         "✍️ <b>Хуш омадед ба боти Дастнавис!</b>\n\n"
         "Матн нависед ё файли <b>.pdf</b>, <b>.docx</b>, <b>.txt</b> фиристед — ман онро ба дастнависи зебо табдил медиҳам.",
         reply_markup=main_reply_keyboard(_is_admin(message.from_user.id)),
     )
-    await _ensure_sub(bot, message)
 
 
 @router.callback_query(F.data == "check_sub")
@@ -222,6 +224,15 @@ async def btn_create(message: Message, bot: Bot, state: FSMContext) -> None:
     if not await _ensure_sub(bot, message):
         return
     await message.answer("📝 <b>Матни худро нависед</b> ё файли <b>.pdf</b>, <b>.docx</b>, <b>.txt</b> фиристед:")
+
+
+@router.message(F.text == "🌐 Барномаи Web App")
+async def btn_webapp(message: Message, bot: Bot) -> None:
+    if not await _ensure_sub(bot, message):
+        return
+    wkb = webapp_inline_keyboard()
+    if wkb:
+        await message.answer("🌐 <b>Барои кушодани Web App тугмаи зеринро пахш кунед:</b>", reply_markup=wkb)
 
 
 @router.message(F.text == "ℹ️ Кӯмак")

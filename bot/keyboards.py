@@ -59,9 +59,6 @@ def main_reply_keyboard(is_admin: bool = False) -> ReplyKeyboardMarkup:
             make_reply_btn("ℹ️ Кӯмак", style="primary", emoji_key="help"),
         ]
     ]
-    webapp_url = settings.WEBAPP_URL
-    if webapp_url.startswith("https://"):
-        rows.append([make_reply_btn("🌐 Барномаи Web App", style="primary", emoji_key="webapp", web_app_url=webapp_url)])
     if is_admin:
         rows.append([make_reply_btn("🛠 Панели админ", style="danger", emoji_key="admin")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
@@ -136,3 +133,11 @@ def admin_menu_keyboard() -> InlineKeyboardMarkup:
             [make_inline_btn("📣 Паём ба ҳама (Рассилка)", callback_data="adm_broadcast", style="primary", emoji_key="broadcast")],
         ]
     )
+
+
+def webapp_inline_keyboard() -> InlineKeyboardMarkup | None:
+    url = settings.WEBAPP_URL
+    if not url.startswith("https://"):
+        return None
+    btn = InlineKeyboardButton(text="🚀 Кушодани Дастнавис", web_app=WebAppInfo(url=url))
+    return InlineKeyboardMarkup(inline_keyboard=[[btn]])

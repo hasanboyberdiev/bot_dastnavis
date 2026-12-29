@@ -1026,13 +1026,31 @@
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
-      tg.ready();
-      tg.expand();
+      try { tg.ready(); tg.expand(); } catch (_) {}
       if (tg.setHeaderColor) tg.setHeaderColor("#07101f");
       if (tg.setBackgroundColor) tg.setBackgroundColor("#07101f");
     }
-    const initData = tg ? (tg.initData || "") : "";
-    const apiHeaders = (extra = {}) => ({ "X-Telegram-Init-Data": initData, ...extra });
+    function readInitData() {
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+        return window.Telegram.WebApp.initData;
+      }
+      const rawHash = window.location.hash || "";
+      const m = rawHash.match(/[#&?]tgWebAppData=([^&]+)/);
+      if (m && m[1]) {
+        try { return decodeURIComponent(m[1]); } catch (_) { return m[1]; }
+      }
+      const m2 = (window.location.search || "").match(/[?&](?:tgWebAppData|initData)=([^&]+)/);
+      if (m2 && m2[1]) {
+        try { return decodeURIComponent(m2[1]); } catch (_) { return m2[1]; }
+      }
+      try { return sessionStorage.getItem("tg_init_data") || ""; } catch (_) { return ""; }
+    }
+    const initData = readInitData();
+    if (initData) {
+      try { sessionStorage.setItem("tg_init_data", initData); } catch (_) {}
+    }
+    const apiUrl = (base) => { const d = readInitData() || initData; return d ? `${base}${base.includes("?") ? "&" : "?"}initData=${encodeURIComponent(d)}` : base; };
+    const apiHeaders = (extra = {}) => ({ "X-Telegram-Init-Data": readInitData() || initData, ...extra });
 
     function haptic(type = "light") {
       try {
@@ -1262,7 +1280,7 @@
       document.getElementById("subWall").classList.add("hidden");
       document.getElementById("mainApp").classList.add("hidden");
       try {
-        const res = await fetch("/api/bootstrap/", { headers: apiHeaders() });
+        const res = await fetch(apiUrl("/api/bootstrap/"), { headers: apiHeaders() });
         const data = await res.json();
         if (!res.ok) {
           document.getElementById("userBadge").textContent = "Хато";
@@ -1320,7 +1338,7 @@
       btn.disabled = true;
       btn.innerHTML = '<span class="loader"></span> Дар ҳоли тайёр кардан...';
       try {
-        const res = await fetch("/api/generate/", { method: "POST", headers: apiHeaders(), body: fd });
+        const res = await fetch(apiUrl("/api/generate/"), { method: "POST", headers: apiHeaders(), body: fd });
         const data = await res.json();
         if (res.status === 403 && data.subscribed === false) { bootstrap(); return; }
         if (!res.ok) {
@@ -1370,9 +1388,9 @@
 
     async function loadAdminData() {
       const [statsRes, bootRes, chRes] = await Promise.all([
-        fetch("/api/admin/stats/", { headers: apiHeaders() }),
-        fetch("/api/bootstrap/", { headers: apiHeaders() }),
-        fetch("/api/admin/channels/", { headers: apiHeaders() }),
+        fetch(apiUrl("/api/admin/stats/"), { headers: apiHeaders() }),
+        fetch(apiUrl("/api/bootstrap/"), { headers: apiHeaders() }),
+        fetch(apiUrl("/api/admin/channels/"), { headers: apiHeaders() }),
       ]);
       if (statsRes.ok) {
         const s = await statsRes.json();
@@ -1405,7 +1423,7 @@
       const fd = new FormData();
       fd.append("name", name || newFontFileEl.files[0].name);
       fd.append("file", newFontFileEl.files[0]);
-      const res = await fetch("/api/admin/fonts/add/", { method: "POST", headers: apiHeaders(), body: fd });
+      const res = await fetch(apiUrl("/api/admin/fonts/add/"), { method: "POST", headers: apiHeaders(), body: fd });
       const data = await res.json();
       if (!res.ok) { haptic("error"); showMsg("fontMsg", data.error || "Хатогӣ."); return; }
       document.getElementById("newFontName").value = "";
@@ -1418,7 +1436,7 @@
 
     async function delFont(id) {
       const fd = new FormData(); fd.append("id", id);
-      await fetch(`/api/admin/fonts/${id}/delete/`, { method: "POST", headers: apiHeaders() });
+      await fetch(apiUrl(`/api/admin/fonts/${id}/delete/`), { method: "POST", headers: apiHeaders() });
       haptic("light");
       showMsg("fontMsg", "✅ Ҳуруф нест шуд!", true);
       loadAdminData();
@@ -1428,7 +1446,7 @@
       const chat_id = document.getElementById("newChId").value.trim();
       const invite_link = document.getElementById("newChLink").value.trim();
       const title = document.getElementById("newChTitle").value.trim();
-      const res = await fetch("/api/admin/channels/add/", {
+      const res = await fetch(apiUrl("/api/admin/channels/add/"), {
         method: "POST",
         headers: apiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ chat_id, invite_link, title }),
@@ -1445,7 +1463,7 @@
 
     async function delChannel(id) {
       const fd = new FormData(); fd.append("id", id);
-      await fetch(`/api/admin/channels/${id}/delete/`, { method: "POST", headers: apiHeaders() });
+      await fetch(apiUrl(`/api/admin/channels/${id}/delete/`), { method: "POST", headers: apiHeaders() });
       haptic("light");
       showMsg("chMsg", "✅ Канал нест шуд!", true);
       loadAdminData();
