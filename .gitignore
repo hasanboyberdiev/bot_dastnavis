@@ -1,0 +1,31 @@
+# Maxfiy sozlamalar (HECH QACHON GitHubga yuklanmaydi!)
+.env
+.env.*
+!.env.example
+
+# Python & virtual environment
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
+
+# Django & Ma'lumotlar bazasi
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+bot_dastnavis_data/
+staticfiles/
+media/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
